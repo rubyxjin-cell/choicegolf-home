@@ -2579,6 +2579,7 @@ html body #productModal.quote-edit-mode:not(.confirm-doc-mode) #qTwoCol > .form-
         <button class="inq-tab" onclick="openPassportViewerAll()" style="margin-left:auto">📷 여권 업로드 전체 보기</button>
         <button class="inq-tab active" data-qstatus="all" onclick="filterQuotes('all')">📋 견적 목록</button>
         <button class="inq-tab" data-qstatus="confirmed" onclick="filterQuotes('confirmed')">✅ 계약완료</button>
+        <button class="inq-tab" data-qstatus="past" onclick="filterQuotes('past')">🕓 지난 견적</button>
       </div>
 
       <div style="margin-bottom:10px">
@@ -19788,6 +19789,16 @@ function openViewLog(quoteId, ev) {
   document.body.appendChild(overlay);
 }
 
+// 🕓 지난 견적: 계약 안 된 채 여행 종료일(없으면 출발일)이 지난 견적 — 견적 목록에서 자동으로 빠져 '지난 견적' 탭으로
+function isPastQuote(p) {
+  if ((p.quote_status || 'draft') === 'confirmed') return false;
+  const end = String(p.period_end || p.period_start || '').slice(0, 10);
+  if (!end) return false;
+  const t = new Date();
+  const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  return end < today;
+}
+
 function filterQuotes(status) {
   currentQuoteFilter = status;
   document.querySelectorAll('[data-qstatus]').forEach(b => b.classList.remove('active'));
@@ -19805,11 +19816,13 @@ function renderQuotes() {
     fetchQuoteViews();
   }
   let list = productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-'));
-  // 필터: all(미발송+발송완료) / confirmed(계약완료)
-  if (currentQuoteFilter === 'confirmed') list = list.filter(p => (p.quote_status || 'draft') === 'confirmed');
-  else list = list.filter(p => (p.quote_status || 'draft') !== 'confirmed');
   // 🔍 검색 (상품명·고객명·연락처·담당자)
   const kw = ($('quoteSearchInput') && $('quoteSearchInput').value.trim().toLowerCase()) || '';
+  // 필터: all(미발송+발송완료, 여행일 안 지난 것) / confirmed(계약완료) / past(여행일 지난 미계약)
+  //       견적 목록에서 검색할 땐 지난 견적도 함께 찾는다
+  if (currentQuoteFilter === 'confirmed') list = list.filter(p => (p.quote_status || 'draft') === 'confirmed');
+  else if (currentQuoteFilter === 'past') list = list.filter(isPastQuote);
+  else list = list.filter(p => (p.quote_status || 'draft') !== 'confirmed' && (kw || !isPastQuote(p)));
   if (kw) list = list.filter(p =>
     String(p.title || '').toLowerCase().includes(kw) ||
     String(p.customer_name || '').toLowerCase().includes(kw) ||
@@ -19824,14 +19837,14 @@ function renderQuotes() {
   const badge = $('quoteBadge');
   if (badge) {
     const qvAll = window.__quoteViews || {};
-    const draftCount = productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-') && (p.quote_status||'draft') === 'draft' && !qvAll[String(p.id)]).length;
+    const draftCount = productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-') && (p.quote_status||'draft') === 'draft' && !qvAll[String(p.id)] && !isPastQuote(p)).length;
     badge.textContent = draftCount;
     badge.classList.toggle('hide', draftCount === 0);
   }
 
   if (list.length === 0) {
     area.innerHTML = `<div style="padding:60px 20px;text-align:center;color:#888;border:2px dashed var(--line);border-radius:10px">
-      ${kw ? `🔍 "${esc(kw)}" 검색 결과가 없습니다.` : `💼 ${currentQuoteFilter === 'confirmed' ? '계약완료된 견적서가 없습니다.' : '견적서가 없습니다.'}<br><br><small>상품 관리에서 💼 버튼을 눌러 견적서를 생성하세요</small>`}
+      ${kw ? `🔍 "${esc(kw)}" 검색 결과가 없습니다.` : `💼 ${currentQuoteFilter === 'confirmed' ? '계약완료된 견적서가 없습니다.' : (currentQuoteFilter === 'past' ? '지난 견적서가 없습니다.' : '견적서가 없습니다.')}`}
     </div>`;
     return;
   }
