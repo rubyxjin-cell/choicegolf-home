@@ -19717,11 +19717,12 @@ async function fetchQuoteViews() {
   } catch (e) {}
 }
 
-// 👁 발송완료 이후의 열람 기록만 집계 (발송 전 미리보기·테스트 열람 제외)
+// 👁 고객 열람 집계 (사무실 IP는 fetchQuoteViews에서 이미 제외)
+//    미발송이어도 고객이 열었으면 전부 표시 · 발송완료를 누른 뒤엔 그 이후 기록만
 function quoteViewInfo(q) {
   const raw = (window.__quoteViews || {})[String(q.id)];
   if (!raw) return null;
-  if ((q.quote_status || 'draft') === 'draft') return null;   // 미발송이면 열람내역 없음
+  if ((q.quote_status || 'draft') === 'draft') return { count: raw.count, last: raw.last, list: raw.list, first: raw.list[raw.list.length - 1].viewed_at };
   const sentTs = q.quote_sent_at ? new Date(q.quote_sent_at).getTime() : null;
   const list = sentTs ? raw.list.filter(r => new Date(r.viewed_at).getTime() >= sentTs) : raw.list;
   return list.length ? { count: list.length, last: list[0].viewed_at, list } : null;
@@ -19806,7 +19807,8 @@ function renderQuotes() {
   if (countLbl) countLbl.textContent = `${productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-')).length}건`;
   const badge = $('quoteBadge');
   if (badge) {
-    const draftCount = productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-') && (p.quote_status||'draft') === 'draft').length;
+    const qvAll = window.__quoteViews || {};
+    const draftCount = productsCache.filter(p => p.is_customer_quote && !String(p.id).startsWith('confirm-') && (p.quote_status||'draft') === 'draft' && !qvAll[String(p.id)]).length;
     badge.textContent = draftCount;
     badge.classList.toggle('hide', draftCount === 0);
   }
@@ -19827,6 +19829,7 @@ function renderQuotes() {
   // 상태 뱃지: [라벨, 글자색, 배경색]
   const QST = {
     draft:     ['미발송',   '#b45309', '#fdf3e0'],
+    viewed:    ['고객 열람', '#0B7285', '#e6f4f7'],
     sent:      ['발송완료', '#1d4ed8', '#e8f0fd'],
     confirmed: ['계약완료', '#15803d', '#e6f4ea']
   };
@@ -19838,7 +19841,10 @@ function renderQuotes() {
   const th = (t, w, c) => `<th style="padding:10px 10px;font-size:11.5px;color:#6b7480;font-weight:700;text-align:${c?'center':'left'};white-space:nowrap;${w?`width:${w};`:''}border-bottom:1px solid var(--line);border-right:1px solid #f0f2f6">${t}</th>`;
   const rows = list.map(q => {
     const status = q.quote_status || 'draft';
-    const st = QST[status] || QST.draft;
+    const v = quoteViewInfo(q);
+    // 👁 발송완료를 안 눌렀어도 고객이 열었으면 '고객 열람'으로 표시
+    const draftViewed = status === 'draft' && !!v;
+    const st = draftViewed ? QST.viewed : (QST[status] || QST.draft);
     const quoteUrl = docShareUrl(q);
     // 여행일정
     const period = (q.period_start && q.period_end)
@@ -19846,9 +19852,8 @@ function renderQuotes() {
       : (q.period_start ? fmtD(q.period_start) : '-');
     const durSmall = q.duration ? `<br><span style="color:#98a1ad;font-size:11px">${esc(q.duration)}</span>` : '';
     // 발송일시: quote_sent_at 우선, 없으면(과거 데이터) 발송완료일 땐 수정일, 미발송이면 -
-    const sentAt = q.quote_sent_at ? fmtDT(q.quote_sent_at) : (status === 'draft' ? '<span style="color:#c3c9d1">-</span>' : fmtDT(q.updated_at));
-    // 👁 열람 (발송완료 이후 기록만 · 미발송은 표시 안 함)
-    const v = quoteViewInfo(q);
+    //          미발송인데 고객이 열었으면 첫 열람 시각
+    const sentAt = q.quote_sent_at ? fmtDT(q.quote_sent_at) : (draftViewed ? fmtDT(v.first) : (status === 'draft' ? '<span style="color:#c3c9d1">-</span>' : fmtDT(q.updated_at)));
     let viewBadge;
     if (v) {
       viewBadge = `<button onclick="event.stopPropagation();openViewLog('${esc(q.id)}', event)" style="background:#e6f4f7;color:#0B7285;border:1px solid #bfe0e8;border-radius:14px;font-weight:800;cursor:pointer;font-size:11.5px;padding:4px 10px">👁 ${v.count}회 열람</button>`;
@@ -19881,7 +19886,7 @@ function renderQuotes() {
         <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap">
           ${ppBtn}
           <button class="btn btn-sm" onclick="copyQuoteLinkById('${esc(q.id)}')" style="background:#FFE500;color:#3C1E1E;border:none;padding:8px 14px;font-size:16px" title="카톡 링크 복사">🔗</button>
-          ${status === 'draft' ? `<button class="btn btn-sm" onclick="changeQuoteStatus('${esc(q.id)}','sent')" style="background:#0EA5E9;color:#fff;border:none;padding:8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap">📤 발송완료</button>` : ''}
+          ${(status === 'draft' && !draftViewed) ? `<button class="btn btn-sm" onclick="changeQuoteStatus('${esc(q.id)}','sent')" style="background:#0EA5E9;color:#fff;border:none;padding:8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap">📤 발송완료</button>` : ''}
           ${status !== 'confirmed' ? `<button class="btn btn-sm" onclick="changeQuoteStatus('${esc(q.id)}','confirmed')" style="background:#16A34A;color:#fff;border:none;padding:8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap">✅ 계약완료</button>` : `<button class="btn btn-sm" onclick="changeQuoteStatus('${esc(q.id)}','sent')" style="background:#888;color:#fff;border:none;padding:8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap">↩ 되돌리기</button>`}
           <button class="btn btn-sm" onclick="openSubae('${esc(q.id)}')" style="background:#e8f3ec;color:#1e6e42;border:1.5px solid #b9dcc5;padding:8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap">수배서</button>
           ${status === 'confirmed' ? `<button class="btn btn-sm" onclick="convertQuoteToBooking('${esc(q.id)}')" style="background:#1B4332;color:#fff;border:none;padding:7px 12px;font-size:13px;font-weight:700">📅 예약</button>` : ''}
