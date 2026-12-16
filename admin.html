@@ -14165,7 +14165,7 @@ async function bksSave(id) {
     if (b) {
       const total = rows.reduce((s, r) => s + paxDue(r), 0);
       const recv  = rows.reduce((s, r) => s + (Number(r.deposit) || 0), 0);
-      b.total_amount = total; b.balance = Math.max(0, total - recv);
+      if (total > 0) { b.total_amount = total; b.balance = Math.max(0, total - recv); }   // 인별 금액이 없으면 견적 총액 유지
     }
     if (window.__bookingPaxRows) window.__bookingPaxRows[id] = rows;
     if (typeof updateBookingStats === 'function') updateBookingStats();
@@ -15963,10 +15963,20 @@ async function savePayList(bookingId) {
   catch (e) { showToast('❌ ' + e.message); }
 }
 
+// 견적서 → 예약 총액: 1인 요금 × 인원, 요금 줄(트윈·싱글 등)로 만든 견적은 줄별 금액 × 인원 합계
+function quoteTotalAmount(q) {
+  const per = Number(q.price_from) || 0;
+  if (per > 0) return per * Math.max(Number(q.customer_pax) || 1, 1);
+  return (Array.isArray(q.price_breakdown) ? q.price_breakdown : []).filter(r => r && !r.__meta)
+    .reduce((s, r) => s + ((Number(r.air) || 0) + (Number(r.land) || 0)) * (Number(r.qty) || 0), 0);
+}
+
 // 예약 카드 금액(total_amount)을 명단 받을 돈 합계로 동기화
 async function syncBookingTotal(bookingId) {
   const rows = paxCache[bookingId] || [];
   const total = rows.reduce((s, r) => s + (typeof paxDue === 'function' ? paxDue(r) : (Number(r.unit_price) || 0)), 0);
+  // 명단에 인별 금액을 아직 하나도 안 넣었으면 견적에서 온 총액을 0으로 덮어쓰지 않는다
+  if (!(total > 0)) return;
   const received = rows.reduce((s, r) => s + (Number(r.deposit) || 0), 0);
   const headers = {
     'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${AUTH_TOKEN}`,
@@ -16995,7 +17005,7 @@ async function genDocFromBooking(bookingId, kind) {
       duration: (b.nights && b.days) ? (b.nights + '박' + b.days + '일') : (base.duration || null),
       period_start: b.departure_date || base.period_start || null,
       period_end: b.return_date || base.period_end || null,
-      price_from: Number(b.total_amount) || base.price_from || null
+      price_from: base.price_from || (Number(b.total_amount) ? Math.round(Number(b.total_amount) / Math.max(Number(b.total_pax) || 1, 1)) : null)
     });
     // 1) home_products에 견적서/확정서 생성
     const r1 = await fetch(`${SUPABASE_URL}/rest/v1/home_products`, {
@@ -18595,7 +18605,7 @@ async function autoCreateBookingFromQuote(quoteId, qOverride) {
       days: days,
       departure_date: q.period_start || null,
       return_date: q.period_end || null,
-      total_amount: Number(q.price_from) || 0,
+      total_amount: quoteTotalAmount(q),
       memo: q.customer_phone ? ('연락처: ' + q.customer_phone) : null,
       internal_memo: '계약완료 → 자동 생성 (' + quoteId + ')'
     };
@@ -18655,7 +18665,7 @@ async function convertQuoteToBooking(quoteId) {
       days: days,
       departure_date: q.period_start || null,
       return_date: q.period_end || null,
-      total_amount: Number(q.price_from) || 0,
+      total_amount: quoteTotalAmount(q),
       memo: q.customer_phone ? ('연락처: ' + q.customer_phone) : null,
       internal_memo: '견적서에서 전환됨 (' + q.id + ')'
     };
