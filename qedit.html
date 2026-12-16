@@ -377,7 +377,7 @@ let dirty = false;
 function blank(){
   const today = d2s(new Date());
   let mgr = ''; try{ mgr = localStorage.getItem('cg_qmgr') || ''; }catch(e){}   /* 담당은 지난번 값으로 */
-  return { id:'', title:'', customer_name:'', customer_phone:'', customer_pax:4, quote_manager:mgr, quote_valid_until:addDays(today, 14), created:today, cost:[],
+  return { id:'', title:'', customer_name:'', customer_phone:'', customer_pax:4, quote_manager:mgr, quote_valid_until:'', created:today, cost:[],
     s:'', e:'', dur:'', ap:'ICN', destCity:'', destCode:'', country:'', region:'', region_name:'',
     out:{ no:'', dep:'', arr:'' }, inb:{ no:'', dep:'', arr:'' },
     hotel_ids:[], golf_ids:[], room:'2인 1실', price:0, rows:[], deposit:0,
@@ -558,7 +558,7 @@ function render(){
   $('app').innerHTML = `<div class="sheet">
     ${MODE === 'tpl'
       ? `<div class="sh-title"><b>기본 견적서</b>${D.tplAt ? `<label>${esc(dot(String(D.tplAt).slice(0,10)))} 저장</label>` : ''}</div>`
-      : `<div class="sh-title"><b>여행 견적서</b><label class="first">작성 ${esc(dot(D.created))}</label><label>유효기간 <input type="date" data-k="quote_valid_until" value="${esc(D.quote_valid_until)}"></label><label>상태 <select class="sm" data-k="quote_status">${[['draft','임시저장'],['sent','발송완료'],['confirmed','계약완료']].map(([v, l]) => `<option value="${v}" ${(D.quote_status || 'draft') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${D.fromName ? `<label>불러온 일정: <b style="font-size:13px;color:var(--navy)">${esc(D.fromName)}</b></label>` : ''}</div>`}
+      : `<div class="sh-title"><b>여행 견적서</b><label class="first">작성 ${esc(dot(D.created))}</label><label>상태 <select class="sm" data-k="quote_status">${[['draft','임시저장'],['sent','발송완료'],['confirmed','계약완료']].map(([v, l]) => `<option value="${v}" ${(D.quote_status || 'draft') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${D.fromName ? `<label>불러온 일정: <b style="font-size:13px;color:var(--navy)">${esc(D.fromName)}</b></label>` : ''}</div>`}
     <table class="info">
       <tr><th>상 품</th><td><div class="ttl"><input class="in" data-k="title" value="${esc(D.title)}" placeholder="예) 가오슝 이다로얄 3색 골프"><select class="sm" data-k="region"><option value="">지역 선택</option>${regOpts}</select></div></td><th>${MODE === 'tpl' ? '구 분' : '담 당'}</th><td class="rc">${MODE === 'tpl' ? `<input class="in" data-k="label" value="${esc(D.label || '')}" placeholder="예) 티웨이 · 연합 16인">` : `<input class="in" data-k="quote_manager" value="${esc(D.quote_manager)}">`}</td></tr>
       ${MODE === 'tpl'
@@ -848,7 +848,7 @@ function sheetHtml(){
     return evs.map((e, i) => `<tr class="${e.is_golf ? 'g' : ''}">${i === 0 ? `<td class="d" rowspan="${span}">${d.day}일차<small>${esc(md(d.date))}</small></td>` : ''}${cell(P, i, e.place)}${cell(T, i, e.transport)}${cell(M, i, e.time)}<td class="x">${e.is_golf ? tcHtml(esc(e.text||'')).replace(/(\d+\s*홀)/g, '<span class="hr">$1</span>') : tcHtml(esc(e.text||''))}</td>${i === 0 ? `<td class="m" rowspan="${span}">${ml}</td>` : ''}</tr>`).join('')
       + (hr ? `<tr class="h"><td>호 텔 : ${esc(d.hotel_name)}</td></tr>` : '');
   }).join('');
-  return `<div class="ih"><img src="images/logo-h.png" alt="초이스골프"><div style="text-align:right"><h2>여행 견적서</h2><small>작성일 ${esc(dot(D.created))}${D.quote_valid_until ? ' · 유효기간 ' + esc(dot(D.quote_valid_until)) : ''}</small></div></div>
+  return `<div class="ih"><img src="images/logo-h.png" alt="초이스골프"><div style="text-align:right"><h2>여행 견적서</h2><small>작성일 ${esc(dot(D.created))}</small></div></div>
     <table class="t1">
       <tr><th>상 품</th><td>${esc(D.title)}</td><th>담 당</th><td style="width:260px">${esc(D.quote_manager || '')}</td></tr>
       <tr><th>기 간</th><td>${D.s ? esc(dot(D.s)) + ' ~ ' + esc(dot(D.e)) + ' (' + esc(durText()) + ')' : ''}</td><th>인 원</th><td>${num(D.customer_pax) ? num(D.customer_pax) + '인' : ''}${D.customer_name ? ' · ' + esc(D.customer_name) + ' 님' : ''}</td></tr>
