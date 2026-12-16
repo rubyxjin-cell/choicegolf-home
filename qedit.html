@@ -19,8 +19,10 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .top .msg{font-size:13px;font-weight:600;color:var(--ink2);margin-right:4px}
 .ttl{display:flex;align-items:center;gap:8px;padding-right:10px}
 .ttl .in{flex:1}
-.ttl select{min-width:170px}
-.flt0{display:flex;align-items:center;gap:6px;font-size:13.5px;padding-bottom:6px;border-bottom:1px dashed var(--line2)}
+.ttl select{width:170px;flex:none}
+.flt0{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.flt0 b{width:44px;color:var(--navy)}
+.flt0 select{width:156px}
 .nd{font-size:12px;font-weight:700;color:var(--red)}
 .near button.more{border-style:solid;color:var(--navy);background:var(--tint)}
 .ph{border-top:0;padding:2px 12px 8px;margin:0}
@@ -51,20 +53,25 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .sh-title{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .sh-title b{font-size:20px;font-weight:800;color:var(--navy)}
 .sh-title label{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px}
-.sh-title input{border:1px solid var(--line);padding:4px 8px;font-size:13px}
+.sh-title label.first{margin-left:auto}
+.sh-title input,.sh-title select.sm{border:1px solid var(--line2);border-radius:4px;height:32px;padding:0 8px;font-size:13.5px;background:#fff;outline:none}
 table{width:100%;border-collapse:collapse}
 .info th,.info td{border:1px solid var(--line);height:46px;vertical-align:middle}
 .info th{width:104px;background:var(--tint);font-size:14px;font-weight:700;color:var(--navy);letter-spacing:3px;text-align:center;white-space:nowrap}
 .info td{padding:0}
 .cell{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:46px;flex-wrap:wrap}
 .in{border:0;background:transparent;outline:none;padding:0 12px;height:44px;width:100%;font-size:15px}
-.cell .in{padding:0;height:32px}
+.cell .in{padding:0;height:34px}
 .in:focus,.sm:focus{background:#fffbe6}
-.sm{border:1px solid var(--line2);height:32px;padding:0 8px;font-size:14px;outline:none;border-radius:4px;background:#fff}
+.sm{border:1px solid var(--line2);height:34px;padding:0 8px;font-size:14px;outline:none;border-radius:4px;background:#fff}
 .sm.tm{width:66px;text-align:center}
+input[type=date].sm{width:150px}
+select.sm{padding:0 6px}
+.info td.rc{width:260px}
+.cell>span{font-size:14px;color:var(--ink2)}
 .sm.no{width:84px;text-transform:uppercase}
 .price{font-size:18px;font-weight:800;color:var(--navy);width:150px;text-align:right}
-.in.price{border:1px solid var(--line);border-radius:4px;height:38px;padding:0 10px;background:#fff}
+.in.price{border:1px solid var(--line2);border-radius:4px;height:38px;padding:0 10px;background:#fff}
 .in.price:focus{border-color:var(--navy)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--tint);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 11px;font-size:13.5px;font-weight:600}
 .chip button{border:0;background:none;color:#7f8da3;font-size:14px;padding:0 4px}
@@ -550,18 +557,18 @@ function render(){
   $('app').innerHTML = `<div class="sheet">
     ${MODE === 'tpl'
       ? `<div class="sh-title"><b>기본 견적서</b>${D.tplAt ? `<label>${esc(dot(String(D.tplAt).slice(0,10)))} 저장</label>` : ''}</div>`
-      : `<div class="sh-title"><b>여행 견적서</b><label>작성 ${esc(dot(D.created))}</label><label>유효기간 <input type="date" data-k="quote_valid_until" value="${esc(D.quote_valid_until)}"></label><label>상태 <select class="sm" data-k="quote_status" style="height:28px">${[['draft','임시저장'],['sent','발송완료'],['confirmed','계약완료']].map(([v, l]) => `<option value="${v}" ${(D.quote_status || 'draft') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${D.fromName ? `<label>불러온 일정: <b style="font-size:13px;color:var(--navy)">${esc(D.fromName)}</b></label>` : ''}</div>`}
+      : `<div class="sh-title"><b>여행 견적서</b><label class="first">작성 ${esc(dot(D.created))}</label><label>유효기간 <input type="date" data-k="quote_valid_until" value="${esc(D.quote_valid_until)}"></label><label>상태 <select class="sm" data-k="quote_status">${[['draft','임시저장'],['sent','발송완료'],['confirmed','계약완료']].map(([v, l]) => `<option value="${v}" ${(D.quote_status || 'draft') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${D.fromName ? `<label>불러온 일정: <b style="font-size:13px;color:var(--navy)">${esc(D.fromName)}</b></label>` : ''}</div>`}
     <table class="info">
-      <tr><th>상 품</th><td colspan="3"><div class="ttl"><input class="in" data-k="title" value="${esc(D.title)}" placeholder="예) 가오슝 이다로얄 3색 골프"><select class="sm" data-k="region"><option value="">지역 선택</option>${regOpts}</select></div></td><th>${MODE === 'tpl' ? '구 분' : '담 당'}</th><td>${MODE === 'tpl' ? `<input class="in" data-k="label" value="${esc(D.label || '')}" placeholder="예) 티웨이 · 연합 16인">` : `<input class="in" data-k="quote_manager" value="${esc(D.quote_manager)}">`}</td></tr>
+      <tr><th>상 품</th><td><div class="ttl"><input class="in" data-k="title" value="${esc(D.title)}" placeholder="예) 가오슝 이다로얄 3색 골프"><select class="sm" data-k="region"><option value="">지역 선택</option>${regOpts}</select></div></td><th>${MODE === 'tpl' ? '구 분' : '담 당'}</th><td class="rc">${MODE === 'tpl' ? `<input class="in" data-k="label" value="${esc(D.label || '')}" placeholder="예) 티웨이 · 연합 16인">` : `<input class="in" data-k="quote_manager" value="${esc(D.quote_manager)}">`}</td></tr>
       ${MODE === 'tpl'
-        ? `<tr><th>연결 상품</th><td colspan="5"><div class="cell"><select class="sm" data-k="product_id" style="min-width:320px"><option value="">연결 안 함</option>${PRODS.map(p => `<option value="${esc(p.id)}" ${p.id === D.product_id ? 'selected' : ''}>${esc(p.region_name || p.region || '')} · ${esc(String(p.title || '').replace(/\[[^\]]*\]/g, ''))}</option>`).join('')}</select></div></td></tr>
-           <tr><th>기 간</th><td colspan="5"><div class="cell"><input class="sm" data-k="dur" value="${esc(D.dur || '')}" placeholder="3박4일" style="width:100px;text-align:center;font-weight:700"></div></td></tr>`
-        : `<tr><th>고 객</th><td><input class="in" data-k="customer_name" value="${esc(D.customer_name)}" placeholder="고객명"></td><th style="width:86px">인 원</th><td colspan="3"><input class="in" data-k="customer_pax" value="${esc(D.customer_pax)}" inputmode="numeric" style="width:110px;text-align:center"></td></tr>
-           <tr><th>기 간</th><td colspan="5"><div class="cell"><input type="date" class="sm" data-k="s" value="${esc(D.s)}"> ~ <input type="date" class="sm" data-k="e" value="${esc(D.e)}"><input class="sm" data-k="dur" value="${esc(durText())}" style="width:90px;text-align:center;font-weight:700" title="박·일 (바꿀 수 있음)"><span class="muted">${D.s ? md(D.s) : ''}${D.e ? ' ~ ' + md(D.e) : ''}</span></div></td></tr>`}
-      <tr><th>호 텔</th><td colspan="5"><div class="cell">${hotelChips}<span class="picker"><input class="sm" data-pick="hotel" placeholder="호텔 검색"><div class="pk-list" id="pkhotel"></div></span><input class="sm" data-k="room" value="${esc(D.room)}" style="width:${singlesOf() ? 190 : 96}px;text-align:center" title="객실"><span class="sgl">싱글<input class="sm" data-sgl value="${singlesOf() || ''}" inputmode="numeric" placeholder="0">실</span>${nearChips('hotel')}</div></td></tr>
-      <tr><th>항 공</th><td colspan="5"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><div class="flt0"><select class="sm" data-k="ap">${Object.keys(DEP_AP).map(k => `<option value="${k}" ${D.ap===k?'selected':''}>${DEP_AP[k]} 출발</option>`).join('')}</select><span>→</span><input class="sm" data-k="destCity" value="${esc(D.destCity)}" placeholder="도착 도시" style="width:100px"></div>${fl('out','출국')}${fl('inb','귀국')}</div></td></tr>
-      <tr><th>골프장</th><td colspan="5"><div class="cell">${golfChips}<span class="picker"><input class="sm" data-pick="golf" placeholder="골프장 검색"><div class="pk-list" id="pkgolf"></div></span>${nearChips('golf')}</div></td></tr>
-      <tr><th>요 금</th><td colspan="5"><div class="cell">${D.rows.length ? `<div style="display:flex;flex-direction:column;gap:6px;width:100%">${rowsHtml}<div><button class="lk" data-radd="1">+ 요금 줄</button></div></div>` : `<input class="in price" data-k="price" value="${D.price ? won(D.price) : ''}" placeholder="0" inputmode="numeric"><b>원 / 인</b><span class="muted" style="margin-left:auto">${num(D.customer_pax) || 0}인 총 ${won(m.tot)}원</span><button class="lk" data-radd="1">+ 요금 줄 (싱글·박수별)</button>`}</div></td></tr>
+        ? `<tr><th>연결 상품</th><td colspan="3"><div class="cell"><select class="sm" data-k="product_id" style="min-width:320px"><option value="">연결 안 함</option>${PRODS.map(p => `<option value="${esc(p.id)}" ${p.id === D.product_id ? 'selected' : ''}>${esc(p.region_name || p.region || '')} · ${esc(String(p.title || '').replace(/\[[^\]]*\]/g, ''))}</option>`).join('')}</select></div></td></tr>
+           <tr><th>기 간</th><td colspan="3"><div class="cell"><input class="sm" data-k="dur" value="${esc(D.dur || '')}" placeholder="3박4일" style="width:100px;text-align:center;font-weight:700"></div></td></tr>`
+        : `<tr><th>고 객</th><td><input class="in" data-k="customer_name" value="${esc(D.customer_name)}" placeholder="고객명"></td><th>인 원</th><td class="rc"><div class="cell"><input class="sm" data-k="customer_pax" value="${esc(D.customer_pax)}" inputmode="numeric" style="width:64px;text-align:center;font-weight:700"><span>명</span></div></td></tr>
+           <tr><th>기 간</th><td colspan="3"><div class="cell"><input type="date" class="sm" data-k="s" value="${esc(D.s)}"><span>~</span><input type="date" class="sm" data-k="e" value="${esc(D.e)}"><input class="sm" data-k="dur" value="${esc(durText())}" style="width:90px;text-align:center;font-weight:700" title="박·일 (바꿀 수 있음)"><span class="muted">${D.s ? md(D.s) : ''}${D.e ? ' ~ ' + md(D.e) : ''}</span></div></td></tr>`}
+      <tr><th>호 텔</th><td colspan="3"><div class="cell">${hotelChips}<span class="picker"><input class="sm" data-pick="hotel" placeholder="호텔 검색"><div class="pk-list" id="pkhotel"></div></span><input class="sm" data-k="room" value="${esc(D.room)}" style="width:${singlesOf() ? 190 : 96}px;text-align:center" title="객실"><span class="sgl">싱글<input class="sm" data-sgl value="${singlesOf() || ''}" inputmode="numeric" placeholder="0">실</span>${nearChips('hotel')}</div></td></tr>
+      <tr><th>항 공</th><td colspan="3"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><div class="flt0"><b>구간</b><select class="sm" data-k="ap">${Object.keys(DEP_AP).map(k => `<option value="${k}" ${D.ap===k?'selected':''}>${DEP_AP[k]} 출발</option>`).join('')}</select><span>→</span><input class="sm" data-k="destCity" value="${esc(D.destCity)}" placeholder="도착 도시" style="width:120px"></div>${fl('out','출국')}${fl('inb','귀국')}</div></td></tr>
+      <tr><th>골프장</th><td colspan="3"><div class="cell">${golfChips}<span class="picker"><input class="sm" data-pick="golf" placeholder="골프장 검색"><div class="pk-list" id="pkgolf"></div></span>${nearChips('golf')}</div></td></tr>
+      <tr><th>요 금</th><td colspan="3"><div class="cell">${D.rows.length ? `<div style="display:flex;flex-direction:column;gap:6px;width:100%">${rowsHtml}<div><button class="lk" data-radd="1">+ 요금 줄</button></div></div>` : `<input class="in price" data-k="price" value="${D.price ? won(D.price) : ''}" placeholder="0" inputmode="numeric"><b>원 / 인</b><span class="muted" style="margin-left:auto">${num(D.customer_pax) || 0}인 총 ${won(m.tot)}원</span><button class="lk" data-radd="1">+ 요금 줄 (싱글·박수별)</button>`}</div></td></tr>
     </table>
     <table class="blk sec">
       <tr><th>포함사항</th><td>${lines('includes', '포함 내용')}</td></tr>
